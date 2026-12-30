@@ -3,8 +3,30 @@
 #include<sstream>
 using namespace std;
 
+class KeyValueStore{
+private:
+    unordered_map<string,string> data;
+public:
+    bool set(const string& key,const string& value){
+        data[key]=value;
+        return true;
+    }
+    bool get(const string& key , string& value){
+        if(data.find(key)==data.end()){ //vlaue doesnt exist , return false
+            return false;
+        }
+        value=data[key];
+        return true;
+    }
+    bool del(const string& key){
+        if(data.find(key)==data.end())return false;
+        data.erase(key);
+        return true;
+    }
+};
+
 int main(){
-    unordered_map<string,string> mp;
+    KeyValueStore store;
     cout << "Enter command , type EXIT to quit" << endl;
 
     string line;
@@ -23,34 +45,35 @@ int main(){
                 cerr << "Error: Failed to process data.\n";
                 continue;
             }
-            mp[key] = name;
-            cout<<"value set successfully" << endl;
+            if(store.set(key,name)){
+                cout<<"OK"<<endl;
+            };
         }
-        else if (command == "GET")
-        {
+        else if (command == "GET"){
             if( !(words>>key)){
                 cerr<<"invalid"<<endl;
                 continue;
             }
-            if (mp.find(key) == mp.end())
-                cout<< "value doesnt exist" << endl;
-            else
-                cout << mp[key] << endl;
+            string value;
+            if(store.get(key,value)){
+                cout << value << endl;
+            }else{
+                cout<<"val doesnt exist\n";
+            }
+            
         }
         else if(command=="DEL"){
             if(!(words>>key)){
                 cerr<<"Invalid\n";
                 continue;
             }
-            if(mp.find(key)==mp.end()){
-                cout<<"value doesnt exist \n";
+            if(store.del(key)){
+                cout<<"ok"<<endl;
             }else{
-                mp.erase(key);
-                cout<<"OK \n";
+                cerr<<"value not found"<<endl;
             }
         }
-        else
-        {
+        else{
             cout << "enter a valid command please" << endl;
         }
     }

@@ -3,6 +3,49 @@
 #include<sys/socket.h>
 #include<netinet/in.h>
 #include<unistd.h>
+#include <sstream>
+#include"KeyValueStore.h"
+
+
+std::string handleCommand(const std::string& line,KeyValueStore& store){
+    std::istringstream words(line);
+    std::string command,key,value;
+    words>>command;
+
+    if(command=="SET"){
+        if (!(words >> key >> value)){
+            return "nil\n";
+        }
+        if (store.set(key, value))
+        {
+            return "OK\n";
+        }
+    }
+    else if(command=="GET"){
+        if (!(words >> key)){
+            return "nil\n";
+        }
+        std::string value;
+        if (store.get(key, value)){
+            return value+"\n";
+        }
+        else{
+            return "nil\n";
+        }
+    }
+    else if(command=="DEL"){
+        if (!(words >> key)){
+            return "nil\n";
+        }
+        if (store.del(key)){
+            return "OK\n";
+        }
+        else{
+            return "nil\n";
+        }
+    }
+    return "ERR unknown command\n";
+}
 
 int main(){
     int server_fd=socket(AF_INET,SOCK_STREAM,0);
@@ -22,6 +65,7 @@ int main(){
     listen(server_fd,5);
     std::cout<<"waiting on port 6379...."<<std::endl;
 
+    KeyValueStore store;
     int client_fd=accept(server_fd,nullptr,nullptr);
     std::cout<<"client connected!"<<std::endl;
 
@@ -30,7 +74,8 @@ int main(){
     while(n>0){
         std::string msg(buffer, n);
         std::cout << "Received: " << msg;
-        send(client_fd, msg.c_str(), msg.size(), 0);
+        std::string reply = handleCommand(msg, store);
+        send(client_fd, reply.c_str(), reply.size(), 0);
         n = recv(client_fd, buffer, sizeof(buffer), 0);
     }
 

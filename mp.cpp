@@ -1,29 +1,8 @@
 #include<unordered_map>
 #include<iostream>
 #include<sstream>
+#include"KeyValueStore.h"
 using namespace std;
-
-class KeyValueStore{
-private:
-    unordered_map<string,string> data;
-public:
-    bool set(const string& key,const string& value){
-        data[key]=value;
-        return true;
-    }
-    bool get(const string& key , string& value){
-        if(data.find(key)==data.end()){ //vlaue doesnt exist , return false
-            return false;
-        }
-        value=data[key];
-        return true;
-    }
-    bool del(const string& key){
-        if(data.find(key)==data.end())return false;
-        data.erase(key);
-        return true;
-    }
-};
 
 int main(){
     KeyValueStore store;

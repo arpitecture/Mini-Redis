@@ -1,19 +1,21 @@
-#include<iostream>
-#include<string>
-#include<sys/socket.h>
-#include<netinet/in.h>
-#include<unistd.h>
+#include <iostream>
+#include <string>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <unistd.h>
 #include <sstream>
-#include"KeyValueStore.h"
+#include "KeyValueStore.h"
 
-
-std::string handleCommand(const std::string& line,KeyValueStore& store){
+std::string handleCommand(const std::string &line, KeyValueStore &store)
+{
     std::istringstream words(line);
-    std::string command,key,value;
-    words>>command;
+    std::string command, key, value;
+    words >> command;
 
-    if(command=="SET"){
-        if (!(words >> key >> value)){
+    if (command == "SET")
+    {
+        if (!(words >> key >> value))
+        {
             return "nil\n";
         }
         if (store.set(key, value))
@@ -21,61 +23,81 @@ std::string handleCommand(const std::string& line,KeyValueStore& store){
             return "OK\n";
         }
     }
-    else if(command=="GET"){
-        if (!(words >> key)){
+    else if (command == "GET")
+    {
+        if (!(words >> key))
+        {
             return "nil\n";
         }
         std::string value;
-        if (store.get(key, value)){
-            return value+"\n";
+        if (store.get(key, value))
+        {
+            return value + "\n";
         }
-        else{
+        else
+        {
             return "nil\n";
         }
     }
-    else if(command=="DEL"){
-        if (!(words >> key)){
+    else if (command == "DEL")
+    {
+        if (!(words >> key))
+        {
             return "nil\n";
         }
-        if (store.del(key)){
+        if (store.del(key))
+        {
             return "OK\n";
         }
-        else{
+        else
+        {
             return "nil\n";
         }
     }
     return "ERR unknown command\n";
 }
 
-int main(){
-    int server_fd=socket(AF_INET,SOCK_STREAM,0);
+int main()
+{
+    int server_fd = socket(AF_INET, SOCK_STREAM, 0);
 
-    int opt=1;
-    setsockopt(server_fd,SOL_SOCKET,SO_REUSEADDR,&opt,sizeof(opt));
+    int opt = 1;
+    setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
 
     sockaddr_in address{};
     address.sin_family = AF_INET;
     address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    address.sin_port=htons(6379);
+    address.sin_port = htons(6379);
 
-    if(bind(server_fd,(sockaddr*)&address, sizeof(address)) < 0 ){
+    if (bind(server_fd, (sockaddr *)&address, sizeof(address)) < 0)
+    {
         perror("bind failed");
         return 1;
     }
-    listen(server_fd,5);
-    std::cout<<"waiting on port 6379...."<<std::endl;
+    listen(server_fd, 5);
+    std::cout << "waiting on port 6379...." << std::endl;
 
     KeyValueStore store;
-    int client_fd=accept(server_fd,nullptr,nullptr);
-    std::cout<<"client connected!"<<std::endl;
+    int client_fd = accept(server_fd, nullptr, nullptr);
+    std::cout << "client connected!" << std::endl;
 
     char buffer[1024];
-    ssize_t n =recv(client_fd, buffer,sizeof(buffer),0);
-    while(n>0){
-        std::string msg(buffer, n);
-        std::cout << "Received: " << msg;
-        std::string reply = handleCommand(msg, store);
-        send(client_fd, reply.c_str(), reply.size(), 0);
+    ssize_t n = recv(client_fd, buffer, sizeof(buffer), 0);
+    std::string pending;
+
+    while (n > 0)
+    {
+        pending.append(buffer, n);
+        size_t pos;
+        
+        while ((pos = pending.find('\n')) != std::string::npos){
+            std::string line = pending.substr(0, pos);
+            pending.erase(0, pos + 1);
+            std::cout << "Received: " << line<<std::endl;
+            std::string reply = handleCommand(line, store);
+            send(client_fd, reply.c_str(), reply.size(), 0);
+        }
+        
         n = recv(client_fd, buffer, sizeof(buffer), 0);
     }
 

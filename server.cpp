@@ -101,7 +101,7 @@ int main()
         perror("bind failed");
         return 1;
     }
-    listen(server_fd, 5);
+    listen(server_fd, SOMAXCONN);
     std::cout << "waiting on port 6379...." << std::endl;
 
     KeyValueStore store;

@@ -4,6 +4,8 @@
 #include <netinet/in.h>
 #include <unistd.h>
 #include <sstream>
+#include<thread>
+#include<functional>
 #include "KeyValueStore.h"
 
 std::string handleCommand(const std::string &line, KeyValueStore &store)
@@ -57,6 +59,31 @@ std::string handleCommand(const std::string &line, KeyValueStore &store)
     return "ERR unknown command\n";
 }
 
+void handleClient(int client_fd,KeyValueStore& store){
+    char buffer[1024];
+    ssize_t n = recv(client_fd, buffer, sizeof(buffer), 0);
+    std::string pending;
+
+    while (n > 0)
+    {
+        pending.append(buffer, n);
+        size_t pos;
+
+        while ((pos = pending.find('\n')) != std::string::npos)
+        {
+            std::string line = pending.substr(0, pos);
+            pending.erase(0, pos + 1);
+            std::cout << "Received: " << line << std::endl;
+            std::string reply = handleCommand(line, store);
+            send(client_fd, reply.c_str(), reply.size(), 0);
+        }
+
+        n = recv(client_fd, buffer, sizeof(buffer), 0);
+    }
+
+    close(client_fd);
+}
+
 int main()
 {
     int server_fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -78,6 +105,7 @@ int main()
     std::cout << "waiting on port 6379...." << std::endl;
 
     KeyValueStore store;
+    int clientCount=1;
     while(true){
         int client_fd = accept(server_fd, nullptr, nullptr);
         if (client_fd < 0)
@@ -85,30 +113,10 @@ int main()
             perror("accept failed");
             continue;
         }
-        std::cout << "client connected!" << std::endl;
+        std::cout << "client " << clientCount++ <<" connected!"<< std::endl;
 
-        char buffer[1024];
-        ssize_t n = recv(client_fd, buffer, sizeof(buffer), 0);
-        std::string pending;
-
-        while (n > 0)
-        {
-            pending.append(buffer, n);
-            size_t pos;
-
-            while ((pos = pending.find('\n')) != std::string::npos)
-            {
-                std::string line = pending.substr(0, pos);
-                pending.erase(0, pos + 1);
-                std::cout << "Received: " << line << std::endl;
-                std::string reply = handleCommand(line, store);
-                send(client_fd, reply.c_str(), reply.size(), 0);
-            }
-
-            n = recv(client_fd, buffer, sizeof(buffer), 0);
-        }
-
-        close(client_fd);
+        std::thread t(handleClient,client_fd,std::ref(store));
+        t.detach(); 
     }
     
 }

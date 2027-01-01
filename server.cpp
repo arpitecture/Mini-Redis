@@ -56,6 +56,18 @@ std::string handleCommand(const std::string &line, KeyValueStore &store)
             return "nil\n";
         }
     }
+    else if(command=="EXPIRE"){
+        int seconds;
+        if (!(words >> key >>seconds))
+        {
+            return "ERR usage: EXPIRE key seconds\n";
+        }
+        
+        if(store.expire(key,seconds)){
+            return "OK\n";
+        }
+        return "nil\n";
+    }
     return "ERR unknown command\n";
 }
 

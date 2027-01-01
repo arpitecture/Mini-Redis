@@ -8,3 +8,10 @@ add_executable(mini_redis
     mp.cpp
     KeyValueStore.cpp
 )
+find_package(Threads REQUIRED)
+
+add_executable(mini_redis_server
+    server.cpp
+    KeyValueStore.cpp
+)
+target_link_libraries(mini_redis_server PRIVATE Threads::Threads)

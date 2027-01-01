@@ -78,29 +78,37 @@ int main()
     std::cout << "waiting on port 6379...." << std::endl;
 
     KeyValueStore store;
-    int client_fd = accept(server_fd, nullptr, nullptr);
-    std::cout << "client connected!" << std::endl;
-
-    char buffer[1024];
-    ssize_t n = recv(client_fd, buffer, sizeof(buffer), 0);
-    std::string pending;
-
-    while (n > 0)
-    {
-        pending.append(buffer, n);
-        size_t pos;
-        
-        while ((pos = pending.find('\n')) != std::string::npos){
-            std::string line = pending.substr(0, pos);
-            pending.erase(0, pos + 1);
-            std::cout << "Received: " << line<<std::endl;
-            std::string reply = handleCommand(line, store);
-            send(client_fd, reply.c_str(), reply.size(), 0);
+    while(true){
+        int client_fd = accept(server_fd, nullptr, nullptr);
+        if (client_fd < 0)
+        {
+            perror("accept failed");
+            continue;
         }
-        
-        n = recv(client_fd, buffer, sizeof(buffer), 0);
-    }
+        std::cout << "client connected!" << std::endl;
 
-    close(client_fd);
-    close(server_fd);
+        char buffer[1024];
+        ssize_t n = recv(client_fd, buffer, sizeof(buffer), 0);
+        std::string pending;
+
+        while (n > 0)
+        {
+            pending.append(buffer, n);
+            size_t pos;
+
+            while ((pos = pending.find('\n')) != std::string::npos)
+            {
+                std::string line = pending.substr(0, pos);
+                pending.erase(0, pos + 1);
+                std::cout << "Received: " << line << std::endl;
+                std::string reply = handleCommand(line, store);
+                send(client_fd, reply.c_str(), reply.size(), 0);
+            }
+
+            n = recv(client_fd, buffer, sizeof(buffer), 0);
+        }
+
+        close(client_fd);
+    }
+    
 }

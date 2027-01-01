@@ -26,7 +26,7 @@ int main(){
             }
             if(store.set(key,name)){
                 cout<<"OK"<<endl;
-            };
+            }
         }
         else if (command == "GET"){
             if( !(words>>key)){
